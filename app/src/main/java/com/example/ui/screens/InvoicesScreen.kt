@@ -17,12 +17,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowForwardIos
+import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Payment
-import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FloatingActionButton
@@ -40,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -49,6 +52,7 @@ import com.example.data.local.ClientEntity
 import com.example.data.local.InvoiceEntity
 import com.example.data.model.InvoiceItem
 import com.example.data.model.InvoiceStatus
+import com.example.data.service.StripePublishableConfigState
 import com.example.ui.components.ExportPdfDialog
 import com.example.ui.components.Formatters
 import com.example.ui.components.SearchBar
@@ -79,7 +83,9 @@ fun InvoicesScreen(
         status: String,
         currency: String
     ) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    stripePublishableState: StripePublishableConfigState = StripePublishableConfigState(),
+    onPayWithStripe: ((InvoiceEntity) -> Unit)? = null
 ) {
     var showCreateSheet by remember { mutableStateOf(false) }
     var selectedInvoiceForDetail by remember { mutableStateOf<InvoiceEntity?>(null) }
@@ -162,7 +168,7 @@ fun InvoicesScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.ReceiptLong,
+                            imageVector = Icons.AutoMirrored.Filled.ReceiptLong,
                             contentDescription = null,
                             modifier = Modifier.size(56.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
@@ -187,7 +193,8 @@ fun InvoicesScreen(
                         InvoiceListItemCard(
                             invoice = invoice,
                             onClick = { selectedInvoiceForDetail = invoice },
-                            onMarkAsPaid = { onMarkAsPaid(invoice) }
+                            onMarkAsPaid = { onMarkAsPaid(invoice) },
+                            onPayWithStripe = onPayWithStripe?.let { payHandler -> { payHandler(invoice) } }
                         )
                     }
                 }
@@ -240,6 +247,13 @@ fun InvoicesScreen(
             onDelete = {
                 onDeleteInvoice(it)
                 selectedInvoiceForDetail = null
+            },
+            stripePublishableState = stripePublishableState,
+            onPayWithStripe = onPayWithStripe?.let { payHandler ->
+                { invoice ->
+                    payHandler(invoice)
+                    selectedInvoiceForDetail = null
+                }
             }
         )
     }
@@ -250,6 +264,8 @@ fun InvoiceListItemCard(
     invoice: InvoiceEntity,
     onClick: () -> Unit,
     onMarkAsPaid: () -> Unit,
+    onSelectClient: ((String) -> Unit)? = null,
+    onPayWithStripe: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     var showExportPdf by remember { mutableStateOf(false) }
@@ -293,12 +309,30 @@ fun InvoiceListItemCard(
             Spacer(modifier = Modifier.height(6.dp))
 
             // Client Name & Item Summary
-            Text(
-                text = invoice.clientName,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = if (onSelectClient != null) {
+                    Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable { onSelectClient(invoice.clientId) }
+                } else Modifier
+            ) {
+                Text(
+                    text = invoice.clientName,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp,
+                    color = if (onSelectClient != null) OceanBlue else MaterialTheme.colorScheme.onSurface
+                )
+                if (onSelectClient != null) {
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Icon(
+                        imageVector = Icons.Default.Business,
+                        contentDescription = "View Store",
+                        tint = OceanBlue.copy(alpha = 0.7f),
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+            }
 
             val firstItem = invoice.items.firstOrNull()?.description
             if (!firstItem.isNullOrBlank()) {
@@ -354,6 +388,17 @@ fun InvoiceListItemCard(
                     }
 
                     if (invoice.invoiceStatus == InvoiceStatus.PENDING || invoice.invoiceStatus == InvoiceStatus.OVERDUE) {
+                        if (onPayWithStripe != null) {
+                            TextButton(
+                                onClick = onPayWithStripe,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                modifier = Modifier.testTag("invoice_card_stripe_pay_${invoice.id}")
+                            ) {
+                                Icon(Icons.Default.CreditCard, contentDescription = null, tint = OceanBlue, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Pay Stripe", fontSize = 12.sp, color = OceanBlue, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
                         TextButton(
                             onClick = onMarkAsPaid,
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
@@ -365,7 +410,7 @@ fun InvoiceListItemCard(
                     }
 
                     Icon(
-                        Icons.Default.ArrowForwardIos,
+                        Icons.AutoMirrored.Filled.ArrowForwardIos,
                         contentDescription = "View Details",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                         modifier = Modifier.size(14.dp)

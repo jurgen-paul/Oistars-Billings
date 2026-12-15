@@ -19,8 +19,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Payment
@@ -59,6 +61,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.local.InvoiceEntity
 import com.example.data.model.InvoiceStatus
+import com.example.data.service.InvoiceCommunicationTone
+import com.example.data.service.StripePublishableConfigState
+import com.example.ui.components.AiCommunicationGeneratorDialog
 import com.example.ui.components.ExportPdfDialog
 import com.example.ui.components.Formatters
 import com.example.ui.components.RecordPaymentDialog
@@ -75,12 +80,15 @@ fun InvoiceDetailSheet(
     onDismiss: () -> Unit,
     onMarkAsPaid: (InvoiceEntity) -> Unit,
     onRecordPayment: (InvoiceEntity, Double, String, String, String) -> Unit,
-    onDelete: (InvoiceEntity) -> Unit
+    onDelete: (InvoiceEntity) -> Unit,
+    stripePublishableState: StripePublishableConfigState = StripePublishableConfigState(),
+    onPayWithStripe: ((InvoiceEntity) -> Unit)? = null
 ) {
     val context = LocalContext.current
     var showPaymentDialog by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showExportPdfDialog by remember { mutableStateOf(false) }
+    var showAiCommDialog by remember { mutableStateOf(false) }
 
     val bottomSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -379,6 +387,25 @@ fun InvoiceDetailSheet(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (invoice.balanceDue > 0.0) {
+                    if (onPayWithStripe != null) {
+                        Button(
+                            onClick = { onPayWithStripe(invoice) },
+                            colors = ButtonDefaults.buttonColors(containerColor = OceanBlue),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("btn_pay_invoice_stripe")
+                        ) {
+                            Icon(Icons.Default.CreditCard, contentDescription = null, modifier = Modifier.size(18.dp), tint = Color.White)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Pay ${Formatters.formatCurrency(invoice.balanceDue, invoice.currency)} via Stripe (${stripePublishableState.modeLabel})",
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        }
+                    }
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -436,6 +463,27 @@ fun InvoiceDetailSheet(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Delete")
                     }
+                }
+
+                // AI Client Communication / Reminder Action
+                OutlinedButton(
+                    onClick = { showAiCommDialog = true },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("invoice_detail_ai_comm_btn")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.AutoAwesome,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = OceanBlue
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "AI Client Communication & Reminder",
+                        fontWeight = FontWeight.SemiBold,
+                        color = OceanBlue
+                    )
                 }
 
                 // Primary Export PDF action
@@ -506,6 +554,26 @@ fun InvoiceDetailSheet(
             }
         )
     }
+
+    if (showAiCommDialog) {
+        val initialTone = if (invoice.balanceDue > 0 && invoice.invoiceStatus == InvoiceStatus.OVERDUE) {
+            InvoiceCommunicationTone.OVERDUE_NOTICE
+        } else if (invoice.balanceDue > 0) {
+            InvoiceCommunicationTone.PAYMENT_REMINDER
+        } else {
+            InvoiceCommunicationTone.FRIENDLY_WELCOME
+        }
+
+        AiCommunicationGeneratorDialog(
+            clientName = invoice.clientName,
+            invoiceId = invoice.id,
+            amount = if (invoice.balanceDue > 0) invoice.balanceDue else invoice.totalAmount,
+            currency = invoice.currency,
+            dueDate = Formatters.formatDate(invoice.dueDate),
+            initialTone = initialTone,
+            onDismiss = { showAiCommDialog = false }
+        )
+    }
 }
 
 private fun shareInvoiceSummary(context: Context, invoice: InvoiceEntity) {
@@ -532,8 +600,8 @@ private fun shareInvoiceSummary(context: Context, invoice: InvoiceEntity) {
         
         Payment Details:
         Oistars Webshop Brands Inc. (Amsterdam)
-        IBAN: NL91ABNA0412891024
-        BIC: ABNANL2A
+        IBAN: NL43INGB0006372146
+        BIC: INGBNL2A
     """.trimIndent()
 
     val sendIntent = Intent(Intent.ACTION_SEND).apply {

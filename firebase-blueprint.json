@@ -1,0 +1,317 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User account profile and auth registration metadata",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "businessName": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "role": { "type": "string" },
+        "registeredVia": { "type": "string" },
+        "createdAt": { "type": "integer" },
+        "lastLoginAt": { "type": "integer" }
+      },
+      "required": ["uid"]
+    },
+    "Client": {
+      "title": "Client Store",
+      "description": "Client profile, address, contact, payment terms and account status",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "contactPerson": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "taxNumber": { "type": "string" },
+        "address": { "type": "string" },
+        "country": { "type": "string" },
+        "currency": { "type": "string" },
+        "paymentTermsDays": { "type": "integer" },
+        "notes": { "type": "string" },
+        "accountStatus": { "type": "string" },
+        "totalInvoiced": { "type": "number" },
+        "totalPaid": { "type": "number" },
+        "outstandingBalance": { "type": "number" },
+        "openInvoicesCount": { "type": "integer" },
+        "createdAt": { "type": "integer" }
+      },
+      "required": ["id", "userId", "name"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Customer invoice with line items, tax, and status",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "clientId": { "type": "string" },
+        "clientName": { "type": "string" },
+        "clientEmail": { "type": "string" },
+        "status": { "type": "string" },
+        "issueDate": { "type": "integer" },
+        "dueDate": { "type": "integer" },
+        "currency": { "type": "string" },
+        "itemsJson": { "type": "string" },
+        "subtotal": { "type": "number" },
+        "taxTotal": { "type": "number" },
+        "discountTotal": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "amountPaid": { "type": "number" },
+        "paymentTerms": { "type": "string" },
+        "notes": { "type": "string" },
+        "paidAt": { "type": "integer" },
+        "createdAt": { "type": "integer" }
+      },
+      "required": ["id", "userId", "clientId", "clientName", "totalAmount"]
+    },
+    "Subscription": {
+      "title": "Subscription",
+      "description": "Recurring billing retainer agreement",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "clientId": { "type": "string" },
+        "clientName": { "type": "string" },
+        "planName": { "type": "string" },
+        "amount": { "type": "number" },
+        "currency": { "type": "string" },
+        "interval": { "type": "string" },
+        "status": { "type": "string" },
+        "nextBillingDate": { "type": "integer" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "integer" }
+      },
+      "required": ["id", "userId", "clientId", "planName", "amount"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Invoice payment record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "invoiceId": { "type": "string" },
+        "clientName": { "type": "string" },
+        "amount": { "type": "number" },
+        "currency": { "type": "string" },
+        "paymentMethod": { "type": "string" },
+        "transactionRef": { "type": "string" },
+        "paymentDate": { "type": "integer" },
+        "notes": { "type": "string" }
+      },
+      "required": ["id", "userId", "invoiceId", "amount"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Store catalog product or service item",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "price": { "type": "number" },
+        "stockQuantity": { "type": "integer" },
+        "description": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "category": { "type": "string" }
+      },
+      "required": ["id", "name", "price"]
+    },
+    "Cart": {
+      "title": "Cart",
+      "description": "User shopping cart containing cart items",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "updatedAt": { "type": "integer" },
+        "items": { "type": "array" }
+      },
+      "required": ["userId"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order with order items and linked invoice",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "clientID": { "type": "string" },
+        "userId": { "type": "string" },
+        "productIDs": { "type": "array" },
+        "amount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "status": { "type": "string" },
+        "timestamp": { "type": "integer" },
+        "createdAt": { "type": "integer" },
+        "items": { "type": "array" },
+        "invoiceId": { "type": "string" },
+        "shippingAddress": { "type": "string" },
+        "customerEmail": { "type": "string" },
+        "customerName": { "type": "string" }
+      },
+      "required": ["id", "clientID", "totalAmount", "status"]
+    },
+    "Payout": {
+      "title": "Payout",
+      "description": "Owner settlement payout record (Stripe / ING / SEPA)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "amount": { "type": "number" },
+        "currency": { "type": "string" },
+        "fee": { "type": "number" },
+        "netAmount": { "type": "number" },
+        "status": { "type": "string" },
+        "destinationBank": { "type": "string" },
+        "destinationIban": { "type": "string" },
+        "destinationBic": { "type": "string" },
+        "payoutSpeed": { "type": "string" },
+        "reference": { "type": "string" },
+        "initiatedAt": { "type": "integer" },
+        "estimatedArrivalAt": { "type": "integer" },
+        "completedAt": { "type": "integer" },
+        "notes": { "type": "string" },
+        "stripePayoutId": { "type": "string" },
+        "stripeBalanceTxId": { "type": "string" },
+        "stripeArrivalDate": { "type": "integer" },
+        "providerRail": { "type": "string" }
+      },
+      "required": ["id", "ownerId", "amount", "currency", "status"]
+    },
+    "SettlementWebhook": {
+      "title": "Settlement Webhook",
+      "description": "Inbound settlement webhook log entry (Stripe / Wero EPI / ING)",
+      "type": "object",
+      "properties": {
+        "provider": { "type": "string" },
+        "transactionRef": { "type": "string" },
+        "amount": { "type": "number" },
+        "currency": { "type": "string" },
+        "iban": { "type": "string" },
+        "status": { "type": "string" },
+        "receivedAt": { "type": "integer" }
+      },
+      "required": ["provider", "transactionRef", "amount", "currency", "status"]
+    },
+    "UserSetting": {
+      "title": "User Settings",
+      "description": "Auto-payout rules or SOC containment policy settings document",
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "schedule": { "type": "string" },
+        "minThreshold": { "type": "number" },
+        "reserveFloat": { "type": "number" },
+        "autoContainEnabled": { "type": "boolean" },
+        "autoContainRiskThreshold": { "type": "integer" },
+        "requireHumanApprovalForPayoutFreeze": { "type": "boolean" },
+        "strictWafBlocking": { "type": "boolean" },
+        "updatedAt": { "type": "integer" }
+      }
+    },
+    "SecurityThreat": {
+      "title": "Security Threat Event",
+      "description": "SOC perimeter or API threat event tracked for the user",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "breachType": { "type": "string" },
+        "sourceIp": { "type": "string" },
+        "targetEndpoint": { "type": "string" },
+        "firewallRuleMatched": { "type": "string" },
+        "severity": { "type": "string" },
+        "detectedAt": { "type": "integer" },
+        "containmentStatus": { "type": "string" },
+        "aiRiskScore": { "type": "integer" },
+        "aiRiskLevel": { "type": "string" },
+        "aiAttackVector": { "type": "string" },
+        "aiBlastRadius": { "type": "string" },
+        "aiRecommendedAction": { "type": "string" },
+        "aiRationale": { "type": "string" },
+        "requiresHumanApproval": { "type": "boolean" },
+        "approvedBy": { "type": "string" },
+        "updatedAt": { "type": "integer" }
+      },
+      "required": ["id", "title", "severity", "containmentStatus"]
+    },
+    "SecurityAuditLog": {
+      "title": "Security Audit Log",
+      "description": "Immutable SOC action and containment audit log entry",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "threatId": { "type": "string" },
+        "eventType": { "type": "string" },
+        "actor": { "type": "string" },
+        "summary": { "type": "string" },
+        "details": { "type": "string" },
+        "riskScore": { "type": "integer" },
+        "timestamp": { "type": "integer" }
+      },
+      "required": ["id", "threatId", "eventType", "actor", "summary"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Authenticated user profile"
+    },
+    "/users/{userId}/clients/{clientId}": {
+      "schema": "Client",
+      "description": "Clients belonging to user"
+    },
+    "/users/{userId}/invoices/{invoiceId}": {
+      "schema": "Invoice",
+      "description": "Invoices belonging to user"
+    },
+    "/users/{userId}/subscriptions/{subscriptionId}": {
+      "schema": "Subscription",
+      "description": "Subscriptions belonging to user"
+    },
+    "/users/{userId}/payments/{paymentId}": {
+      "schema": "Payment",
+      "description": "Payments belonging to user"
+    },
+    "/users/{userId}/cart/{cartId}": {
+      "schema": "Cart",
+      "description": "Active shopping cart belonging to user"
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": "Order",
+      "description": "Orders belonging to user"
+    },
+    "/users/{userId}/payouts/{payoutId}": {
+      "schema": "Payout",
+      "description": "Owner settlement payouts belonging to user"
+    },
+    "/users/{userId}/settlement_webhooks/{webhookId}": {
+      "schema": "SettlementWebhook",
+      "description": "Settlement webhook logs belonging to user"
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": "UserSetting",
+      "description": "Payout rules and security containment settings belonging to user"
+    },
+    "/users/{userId}/security_threats/{threatId}": {
+      "schema": "SecurityThreat",
+      "description": "SOC security threat events belonging to user"
+    },
+    "/users/{userId}/security_audit_logs/{logId}": {
+      "schema": "SecurityAuditLog",
+      "description": "SOC security audit logs belonging to user"
+    },
+    "/products/{productId}": {
+      "schema": "Product",
+      "description": "Store products catalog"
+    }
+  }
+}
